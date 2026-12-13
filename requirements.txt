@@ -1,0 +1,9 @@
+pytorch 
+numpy 
+pandas
+pathlib
+aerosandbox
+scikit-learn
+matplotlib
+pyyaml
+pythae
