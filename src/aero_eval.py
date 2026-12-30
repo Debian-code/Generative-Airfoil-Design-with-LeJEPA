@@ -1,9 +1,9 @@
 """How much does the reconstruction error change the aerodynamics?
 
 Runs XFOIL on every model's reconstruction of the test airfoils and compares with the XFOIL labels of
-the original airfoils (src/xfoil_labels.npz, computed with the same XFOIL settings).
+the original airfoils (src/data/xfoil_labels.npz, computed with the same XFOIL settings).
 
-    python src/aero_eval.py --xfoil "C:/Users/Raphael/Downloads/XFOIL6.99/xfoil.exe"   # Re = 1e6
+    python src/aero_eval.py --xfoil /path/to/xfoil                                    # Re = 1e6
     python src/aero_eval.py --xfoil ... --re 2e5 5e5 1e6 3e6                            # all conditions (~4x longer)
     python src/aero_eval.py --analyze-only                                              # plots from saved sweeps
 
@@ -210,7 +210,7 @@ def analyze(models, data, re_plot):
     r = int(np.argmin(np.abs(sw["Re"] - re_plot)))
     assert sw["done"][..., r].all(), f"sweeps at Re = {sw['Re'][r]:.0e} are not finished yet"
     test = data.idx["test"]
-    labels = np.load(SRC / "xfoil_labels.npz")
+    labels = np.load(SRC / "data" / "xfoil_labels.npz")
     assert list(labels["names"][test]) == list(sw["names"]), "label file and test split disagree"
     r_lab = int(np.argmin(np.abs(labels["Re"] - sw["Re"][r])))
     orig = {k: labels[k][test, r_lab] for k in KEYS}

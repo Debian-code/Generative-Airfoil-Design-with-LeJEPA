@@ -1,0 +1,7 @@
+# LeJEPA, medium: ~302k parameters (encoder + decoder)
+# Only the size differs between S / M / L; every other hyperparameter comes from DEFAULTS in src/train.py.
+model: lejepa
+name: M
+architecture:
+  latent_dim: 32
+  hidden: 256

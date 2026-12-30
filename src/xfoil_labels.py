@@ -291,8 +291,8 @@ def debug_one(data_file, cmd):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="airfoil_dataset.npz")
-    p.add_argument("--out", default="xfoil_labels.npz")
+    p.add_argument("--data", default="data/airfoil_dataset.npz")
+    p.add_argument("--out", default="data/xfoil_labels.npz")
     p.add_argument("--xfoil", default="xfoil", help="path to the XFOIL executable")
     p.add_argument("--re", type=float, nargs="*", default=RE_LIST)
     p.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))

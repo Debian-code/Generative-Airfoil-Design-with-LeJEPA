@@ -1,0 +1,11 @@
+# Learning curve: same as configs/AE/S.yaml, encoder trained on 25% of the train set.
+# Epochs scaled by 100/25 so the number of gradient steps matches the full-data run.
+model: sigreg_ae
+name: S-data25
+data:
+  train_fraction: 0.25
+architecture:
+  latent_dim: 8
+  hidden: 128
+training:
+  epochs: 800

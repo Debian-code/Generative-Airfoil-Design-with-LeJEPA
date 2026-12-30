@@ -1,8 +1,14 @@
 .venv/*
 **/__pycache__/
-configs/*
 report/*
 runs/*
 Exploration.ipynb
 src/logs/*
 src/data/*
+src/xfoil_failures.py
+src/xfoil_diagnose.py
+src/poster_video_images.py
+src/poster_figures.py
+DeepLearning_Video_Raphael_MARQUES_ARAUJO.mp4
+src/video_slides_png.py
+src/plots.py

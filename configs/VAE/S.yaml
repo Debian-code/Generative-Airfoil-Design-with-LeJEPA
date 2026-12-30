@@ -1,0 +1,7 @@
+# beta-VAE, small: ~113k parameters (encoder + decoder)
+# Only the size differs between S / M / L; every other hyperparameter comes from DEFAULTS in src/train.py.
+model: vae
+name: S
+architecture:
+  latent_dim: 8
+  hidden: 128

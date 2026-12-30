@@ -1,0 +1,6 @@
+# Plain autoencoder, small: same network and training as configs/AE/S.yaml, without SIGReg (control for isotropy)
+model: ae
+name: S
+architecture:
+  latent_dim: 8
+  hidden: 128

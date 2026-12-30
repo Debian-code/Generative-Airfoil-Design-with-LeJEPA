@@ -1,0 +1,11 @@
+# Learning curve: same as configs/AE/S.yaml, encoder trained on 50% of the train set.
+# Epochs scaled by 100/50 so the number of gradient steps matches the full-data run.
+model: sigreg_ae
+name: S-data50
+data:
+  train_fraction: 0.50
+architecture:
+  latent_dim: 8
+  hidden: 128
+training:
+  epochs: 400

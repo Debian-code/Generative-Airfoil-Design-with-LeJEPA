@@ -1,8 +1,8 @@
-pytorch 
-numpy 
+torch
+numpy
 pandas
-pathlib
 aerosandbox
+neuralfoil
 scikit-learn
 matplotlib
 pyyaml

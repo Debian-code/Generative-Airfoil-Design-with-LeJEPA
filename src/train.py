@@ -45,14 +45,15 @@ from VAE.models import Decoder, DeterministicEncoder, VAEEncoder
 ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULTS = {
-    "model": "lejepa",                              # lejepa | sigreg_ae | vae
+    "model": "lejepa",                              # lejepa | sigreg_ae | vae | ae (plain, no regularizer)
     "seed": 0,
     "data": {
-        "path": "src/airfoil_dataset.npz",
+        "path": "src/data/airfoil_dataset.npz",
         "fractions": [0.7, 0.15, 0.15],             # train / val / test
         "group_by": "shape",                        # shape (KMeans clusters) | name (name prefix)
         "n_clusters": 100,
-    },
+        "train_fraction": 1.0,                      # < 1: the ENCODER sees only this random share of the train
+    },                                              # set (learning curve); val / test / split.json unchanged
     "architecture": {"latent_dim": 32, "hidden": 256, "mask_channel": True},
     "augmentation": {"noise_sigma": 1e-4, "mask_min": 0.1, "mask_max": 0.3, "p_surface": 0.3},
     "lejepa": {"lam": 0.05, "n_global": 2, "n_local": 4, "dim_reduction": "sum", "n_dirs": 256},
@@ -72,7 +73,10 @@ def merge(base, override):
 
 # ---------------------------------------------------------------------------- data
 def prepare_data(cfg):
-    d = np.load(ROOT / cfg["data"]["path"])
+    path = ROOT / cfg["data"]["path"]
+    if not path.exists():                              # runs saved before the data moved to src/data/
+        path = ROOT / "src" / "data" / path.name
+    d = np.load(path)
     names = d["names"].astype(str)
     x, y = d["coords"][:, :, 0], d["coords"][:, :, 1]
     if cfg["data"]["group_by"] == "shape":
@@ -82,10 +86,15 @@ def prepare_data(cfg):
     train, val, test = group_split(groups, cfg["data"]["fractions"], cfg["seed"])
     split = np.empty(len(names), dtype=object)
     split[train], split[val], split[test] = "train", "val", "test"
-    scaler = StandardScaler().fit(y[train])
+    # learning curve: the encoder trains on a random subset of the SAME train set; val / test unchanged, and
+    # split.json's "train" stays the full set so the heads (labels) and the design prior are comparable
+    frac = cfg["data"].get("train_fraction", 1.0)
+    enc_train = (np.sort(np.random.default_rng(cfg["seed"]).choice(train, int(round(frac * len(train))), replace=False))
+                 if frac < 1 else train)
+    scaler = StandardScaler().fit(y[enc_train])
     scale = np.where(scaler.scale_ < 1e-8, 1.0, scaler.scale_)   # the LE point is y = 0 for every airfoil
     return SimpleNamespace(names=names, x=x, y=y, groups=groups, split=split.astype(str),
-                           idx={"train": train, "val": val, "test": test},
+                           idx={"train": train, "val": val, "test": test, "encoder_train": enc_train},
                            mean=scaler.mean_, scale=scale,
                            t_over_c=d["t_over_c"], max_camber=d["max_camber"])
 
@@ -156,7 +165,7 @@ def compute_loss(cfg, encoder, decoder, criteria, y, data, rng, generator=None):
         return {**out, "loss": out["loss"] + reco, "reco": reco.detach()}
 
     x_in = to_input(add_noise(y, aug["noise_sigma"], rng), no_mask, data, mc)
-    if model == "sigreg_ae":
+    if model in ("sigreg_ae", "ae"):
         z = encoder(x_in)
         return criteria(target, decoder(z).reconstruction, z, generator=generator)
 
@@ -175,6 +184,8 @@ def make_criteria(cfg):
                           n_dirs=lj["n_dirs"])
     if cfg["model"] == "sigreg_ae":
         return AE_loss(lambda_reg=cfg["sigreg_ae"]["lambda_reg"])
+    if cfg["model"] == "ae":                       # plain AE control: SIGReg only logged, weight 0
+        return AE_loss(lambda_reg=0.0)
     return None
 
 
@@ -186,9 +197,14 @@ def encode_all(cfg, encoder, data):
 
 @torch.no_grad()
 def reconstruct(cfg, encoder, decoder, data, idx):
-    """Clean input -> embedding (the mean for the VAE) -> decoded y, in chord units."""
+    """Clean input -> embedding (the mean for the VAE) -> decoded y, in chord units.
+    The LE point is y = 0 for every airfoil by construction. Its scale is floored to 1, so its weight
+    in the standardized loss is ~1e-4..1e-10 that of the other points and the network never learns it:
+    set it to its exact value."""
     z = encode_all(cfg, encoder, data)[idx]
-    return decoder(z).reconstruction.numpy() * data.scale + data.mean
+    y = decoder(z).reconstruction.numpy() * data.scale + data.mean
+    y[:, LE_INDEX] = 0.0
+    return y
 
 
 @torch.no_grad()
@@ -296,7 +312,7 @@ def train(cfg, run_name=None):
             encoder.train()
             decoder.train()
             sums, n = defaultdict(float), 0
-            train_idx = rng.permutation(data.idx["train"])
+            train_idx = rng.permutation(data.idx["encoder_train"])
             for start in range(0, len(train_idx), tr["batch_size"]):
                 b = train_idx[start:start + tr["batch_size"]]
                 out = compute_loss(cfg, encoder, decoder, criteria, data.y[b], data, rng)
@@ -348,7 +364,7 @@ def train(cfg, run_name=None):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--config", help="YAML file overriding DEFAULTS (nested keys allowed)")
-    p.add_argument("--model", choices=["lejepa", "sigreg_ae", "vae"])
+    p.add_argument("--model", choices=["lejepa", "sigreg_ae", "vae", "ae"])
     p.add_argument("--epochs", type=int)
     p.add_argument("--name", help="suffix for the run folder")
     args = p.parse_args()

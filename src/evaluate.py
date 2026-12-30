@@ -44,7 +44,7 @@ from train import ROOT, build_model, encode_all, prepare_data, reconstruct
 
 OUT = ROOT / "report" / "evaluation"
 MODEL_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]      # fixed categorical order
-LABELS = {"lejepa": "LeJEPA", "sigreg_ae": "SIGReg-AE", "vae": "β-VAE"}
+LABELS = {"lejepa": "LeJEPA", "sigreg_ae": "SIGReg-AE", "vae": "β-VAE", "ae": "AE (no reg.)"}
 FAMILY_COLORS = dict(zip(LABELS, MODEL_COLORS))                  # a model keeps its color in every figure
 SIZES = ["S", "M", "L"]
 SIZE_COLORS = {"S": "#84b9f3", "M": "#257de0", "L": "#0e3d7e"}   # ordered sizes: light -> dark
